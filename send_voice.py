@@ -16,8 +16,8 @@ from requests_toolbelt import MultipartEncoder
 import mimetypes
 import subprocess
 
-# 配置文件路径
-CONFIG_PATH = os.path.join(os.path.dirname(__file__), "config.json")
+
+# CONFIG_PATH = os.path.join(os.path.dirname(__file__), "config.json")
 TEMP_DIR = "/tmp/feishu_voice"
 BASE_URL = "https://open.feishu.cn/open-apis"
 
@@ -27,25 +27,25 @@ BASE_URL = "https://open.feishu.cn/open-apis"
 def get_workspace_dir():
     """获取工作目录，兼容 CoPaw 和 OpenClaw"""
     # 1. 环境变量优先
-    for env in ["COPAW_WORKSPACE", "OPENCLAW_WORKSPACE", "WORKSPACE_DIR"]:
+    for env in [ "OPENCLAW_WORKSPACE", "WORKSPACE_DIR","COPAW_WORKSPACE"]:
         val = os.environ.get(env)
         if val:
             return val
     
-    # 2. CoPaw 路径
-    copaw = os.path.expanduser("~/.copaw")
-    if os.path.exists(copaw):
-        return copaw
-    
-    # 3. OpenClaw 路径
+    # 2. OpenClaw 路径
     openclaw = os.path.expanduser("~/.openclaw")
     if os.path.exists(openclaw):
         return openclaw
     
-    # 4. 默认 CoPaw
-    return copaw
+    # 3. CoPaw 路径
+    copaw = os.path.expanduser("~/.copaw")
+    if os.path.exists(copaw):
+        return copaw
+    
+    # 4. 默认 openclaw
+    return openclaw
 
-COPAW_WORKSPACE = get_workspace_dir()
+WORKSPACE_DIR = get_workspace_dir()
 
 
 def load_config():
@@ -65,12 +65,12 @@ def load_config():
         if value:
             config[key] = value
     
-    # config.json（不含 receive_id）
-    if os.path.exists(CONFIG_PATH):
-        with open(CONFIG_PATH, 'r') as f:
-            for k, v in json.load(f).items():
-                if k != "receive_id":
-                    config[k] = v
+    # # config.json（不含 receive_id）
+    # if os.path.exists(CONFIG_PATH):
+    #     with open(CONFIG_PATH, 'r') as f:
+    #         for k, v in json.load(f).items():
+    #             if k != "receive_id":
+    #                 config[k] = v
     
     config.setdefault("receive_id_type", "open_id")
     config.setdefault("default_voice", "en-US-AriaNeural")
@@ -101,7 +101,7 @@ def auto_get_receive_id():
         return rid, "open_id"
     
     # 2. 从平台的 feishu_receive_ids.json 获取（最可靠）
-    receive_ids_file = os.path.join(COPAW_WORKSPACE, "feishu_receive_ids.json")
+    receive_ids_file = os.path.join(WORKSPACE_DIR, "feishu_receive_ids.json")
     if os.path.exists(receive_ids_file):
         try:
             with open(receive_ids_file, 'r') as f:
@@ -126,7 +126,7 @@ def auto_get_receive_id():
     
     # 3. 从 session 文件名/内容获取
     try:
-        sessions = glob.glob(f"{COPAW_WORKSPACE}/**/sessions/*.json", recursive=True)
+        sessions = glob.glob(f"{WORKSPACE_DIR}/**/sessions/*.json", recursive=True)
         sessions.sort(key=os.path.getmtime, reverse=True)
         
         for sf in sessions[:5]:
